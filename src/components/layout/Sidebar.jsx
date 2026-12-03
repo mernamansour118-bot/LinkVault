@@ -23,6 +23,8 @@ function Sidebar({
   collections = [],
   onAddCollection,
   onDeleteCollection,
+  isMobileOpen = false,
+  onClose,
 }) {
   const [isAdding, setIsAdding] = useState(false);
   const [newCollectionName, setNewCollectionName] = useState("");
@@ -30,14 +32,12 @@ function Sidebar({
 
   const inputRef = useRef(null);
 
-  // Focus input when adding a collection
   useEffect(() => {
     if (isAdding) {
       inputRef.current?.focus();
     }
   }, [isAdding]);
 
-  // Check if an item is active
   const isActive = (type, value) => {
     return (
       activeFilter?.type === type &&
@@ -45,7 +45,6 @@ function Sidebar({
     );
   };
 
-  // Common button styles
   const getButtonStyle = (active) => {
     if (active) {
       return isDarkMode
@@ -58,7 +57,11 @@ function Sidebar({
       : "text-slate-600 hover:bg-slate-100";
   };
 
-  // Save New Collection
+  const handleSelectFilter = (filter) => {
+    onSelectFilter(filter);
+    onClose?.();
+  };
+
   const handleSaveCollection = () => {
     const name = newCollectionName.trim();
 
@@ -81,13 +84,11 @@ function Sidebar({
     setIsAdding(false);
   };
 
-  // Cancel Adding Collection
   const handleCancel = () => {
     setNewCollectionName("");
     setIsAdding(false);
   };
 
-  // Handle Keyboard
   const handleKeyDown = (event) => {
     if (event.key === "Enter") {
       event.preventDefault();
@@ -99,7 +100,6 @@ function Sidebar({
     }
   };
 
-  // Confirm Delete Collection
   const handleConfirmDelete = () => {
     if (!collectionToDelete) return;
 
@@ -107,12 +107,10 @@ function Sidebar({
     setCollectionToDelete(null);
   };
 
-  // Cancel Delete
   const handleCancelDelete = () => {
     setCollectionToDelete(null);
   };
 
-  // Close modal with Escape
   useEffect(() => {
     if (!collectionToDelete) return;
 
@@ -131,26 +129,47 @@ function Sidebar({
 
   return (
     <aside
-      className={`w-64 min-h-screen border-r p-5 transition-colors ${
+      className={`fixed inset-y-0 left-0 z-50 w-64 min-h-screen border-r p-5 overflow-y-auto transition-transform duration-300 ease-in-out md:sticky md:top-0 md:translate-x-0 md:z-auto md:h-screen ${
+        isMobileOpen ? "translate-x-0" : "-translate-x-full"
+      } ${
         isDarkMode
           ? "bg-slate-900 border-slate-700"
           : "bg-white border-slate-200"
       }`}
     >
-      {/* Logo */}
-      <Link to="/" className="flex items-center gap-3 mb-10">
-        <div className="w-9 h-9 bg-slate-900 rounded-lg flex items-center justify-center">
-          <FiBookmark className="text-white text-xl" />
-        </div>
-
-        <h1
-          className={`text-lg font-bold ${
-            isDarkMode ? "text-white" : "text-slate-900"
-          }`}
+      {/* Logo and Mobile Close Button */}
+      <div className="flex items-center justify-between mb-10">
+        <Link
+          to="/"
+          onClick={onClose}
+          className="flex items-center gap-3"
         >
-          LinkVault
-        </h1>
-      </Link>
+          <div className="w-9 h-9 bg-slate-900 rounded-lg flex items-center justify-center">
+            <FiBookmark className="text-white text-xl" />
+          </div>
+
+          <h1
+            className={`text-lg font-bold ${
+              isDarkMode ? "text-white" : "text-slate-900"
+            }`}
+          >
+            LinkVault
+          </h1>
+        </Link>
+
+        <button
+          type="button"
+          onClick={onClose}
+          className={`md:hidden p-2 rounded-lg transition ${
+            isDarkMode
+              ? "text-slate-300 hover:bg-slate-800"
+              : "text-slate-600 hover:bg-slate-100"
+          }`}
+          aria-label="Close navigation menu"
+        >
+          <FiX size={20} />
+        </button>
+      </div>
 
       {/* Smart Views */}
       <div className="mb-8">
@@ -160,8 +179,9 @@ function Sidebar({
 
         {/* All Bookmarks */}
         <button
+          type="button"
           onClick={() =>
-            onSelectFilter({ type: "all", value: "all" })
+            handleSelectFilter({ type: "all", value: "all" })
           }
           className={`w-full flex items-center justify-between p-2 rounded-lg mb-1 transition ${getButtonStyle(
             isActive("all", "all")
@@ -179,8 +199,9 @@ function Sidebar({
 
         {/* Favorites */}
         <button
+          type="button"
           onClick={() =>
-            onSelectFilter({
+            handleSelectFilter({
               type: "favorites",
               value: "favorites",
             })
@@ -221,7 +242,7 @@ function Sidebar({
           </button>
         </div>
 
-        {/* Inline New Collection Input */}
+        {/* New Collection Input */}
         {isAdding && (
           <div className="flex items-center gap-1 mb-3">
             <input
@@ -233,7 +254,7 @@ function Sidebar({
               }
               onKeyDown={handleKeyDown}
               placeholder="Collection name..."
-              className={`w-full min-w-0 text-xs p-2 rounded-lg border outline-none focus:ring-2 focus:ring-blue-500 ${
+              className={`w-full min-w-0 text-xs p-2 rounded-lg border outline-none focus:ring-2 focus:ring-vault-primary ${
                 isDarkMode
                   ? "bg-slate-800 border-slate-700 text-white placeholder-slate-500"
                   : "bg-white border-slate-200 text-slate-900 placeholder-slate-400"
@@ -244,7 +265,8 @@ function Sidebar({
               type="button"
               onClick={handleSaveCollection}
               title="Save collection"
-              className="p-2 rounded-lg text-green-500 hover:bg-green-500/10"
+              aria-label="Save collection"
+              className="p-2 rounded-lg text-vault-action-success hover:bg-vault-action-success/10"
             >
               <FiCheck />
             </button>
@@ -253,7 +275,8 @@ function Sidebar({
               type="button"
               onClick={handleCancel}
               title="Cancel"
-              className="p-2 rounded-lg text-red-500 hover:bg-red-500/10"
+              aria-label="Cancel adding collection"
+              className="p-2 rounded-lg text-vault-danger hover:bg-vault-danger/10"
             >
               <FiX />
             </button>
@@ -269,11 +292,10 @@ function Sidebar({
                 isActive("collection", collection)
               )}`}
             >
-              {/* Collection Button */}
               <button
                 type="button"
                 onClick={() =>
-                  onSelectFilter({
+                  handleSelectFilter({
                     type: "collection",
                     value: collection,
                   })
@@ -297,12 +319,12 @@ function Sidebar({
                 </span>
               </button>
 
-              {/* Delete Button */}
               <button
                 type="button"
                 onClick={() => setCollectionToDelete(collection)}
                 title={`Delete ${collection}`}
-                className="p-1 rounded text-red-500 opacity-0 group-hover:opacity-100 focus:opacity-100 hover:bg-red-500/10 transition"
+                aria-label={`Delete ${collection}`}
+                className="p-1 rounded text-vault-danger opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 hover:bg-vault-danger/10 transition"
               >
                 <FiTrash2 size={14} />
               </button>
@@ -314,10 +336,13 @@ function Sidebar({
       {/* Delete Confirmation Modal */}
       {collectionToDelete && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
           onClick={handleCancelDelete}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-collection-title"
             onClick={(event) => event.stopPropagation()}
             className={`w-full max-w-sm rounded-2xl p-6 shadow-2xl ${
               isDarkMode
@@ -326,12 +351,13 @@ function Sidebar({
             }`}
           >
             {/* Icon */}
-            <div className="w-12 h-12 rounded-full bg-red-500/10 flex items-center justify-center mb-4">
-              <FiAlertTriangle className="text-red-500 text-2xl" />
+            <div className="w-12 h-12 rounded-full bg-vault-danger/10 flex items-center justify-center mb-4">
+              <FiAlertTriangle className="text-vault-danger text-2xl" />
             </div>
 
             {/* Title */}
             <h2
+              id="delete-collection-title"
               className={`text-lg font-bold mb-2 ${
                 isDarkMode ? "text-white" : "text-slate-900"
               }`}
@@ -346,7 +372,7 @@ function Sidebar({
               }`}
             >
               Are you sure you want to delete{" "}
-              <span className="font-semibold text-red-500">
+              <span className="font-semibold text-vault-danger">
                 "{collectionToDelete}"
               </span>
               ? Bookmarks inside it will be moved to Uncategorized.
@@ -355,6 +381,7 @@ function Sidebar({
             {/* Buttons */}
             <div className="flex justify-end gap-3">
               <button
+                type="button"
                 onClick={handleCancelDelete}
                 className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
                   isDarkMode
@@ -366,8 +393,9 @@ function Sidebar({
               </button>
 
               <button
+                type="button"
                 onClick={handleConfirmDelete}
-                className="px-4 py-2 rounded-lg text-sm font-medium text-white bg-red-500 hover:bg-red-600 transition flex items-center gap-2"
+                className="px-4 py-2 rounded-lg text-sm font-medium text-white bg-vault-danger hover:bg-vault-danger-dark transition flex items-center gap-2"
               >
                 <FiTrash2 />
                 Delete

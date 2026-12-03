@@ -20,18 +20,18 @@ function Navbar({
     p-2 border rounded-lg transition-colors
     ${
       viewMode === mode
-        ? "bg-blue-600 border-blue-600 text-white"
+        ? "bg-vault-primary-dark border-vault-primary-dark text-white"
         : isDarkMode
-        ? "border-slate-700 text-slate-300 hover:bg-slate-800"
+        ? "border-vault-slate-700 text-vault-slate-300 hover:bg-vault-slate-800"
         : "border-slate-200 text-slate-600 hover:bg-slate-100"
     }
   `;
 
   return (
     <nav
-      className={`w-full min-h-20 border-b flex flex-wrap items-center justify-between gap-4 px-8 py-4 transition-colors ${
+      className={`w-full min-h-20 border-b flex flex-wrap items-center justify-between gap-4 px-4 sm:px-6 lg:px-8 py-4 transition-colors ${
         isDarkMode
-          ? "bg-slate-900 border-slate-700"
+          ? "bg-vault-card border-vault-border"
           : "bg-white border-slate-200"
       }`}
     >
@@ -43,9 +43,10 @@ function Navbar({
           type="text"
           placeholder="Search titles, URLs, notes..."
           onChange={(e) => onSearch(e.target.value)}
-          className={`w-full pl-10 pr-4 py-2.5 border rounded-lg outline-none focus:border-blue-500 text-sm transition-colors ${
+          aria-label="Search bookmarks"
+          className={`w-full pl-10 pr-4 py-2.5 border rounded-lg outline-none focus:border-vault-primary text-sm transition-colors ${
             isDarkMode
-              ? "bg-slate-800 border-slate-700 text-white placeholder-slate-400"
+              ? "bg-vault-bg border-vault-border text-white placeholder-slate-400"
               : "bg-white border-slate-200 text-slate-900"
           }`}
         />
@@ -53,13 +54,13 @@ function Navbar({
 
       {/* Actions */}
       <div className="flex flex-wrap items-center gap-3">
-
         {/* Sort */}
         <select
           onChange={(e) => onSortChange(e.target.value)}
+          aria-label="Sort bookmarks"
           className={`border px-3 py-2 rounded-lg text-sm outline-none cursor-pointer transition-colors ${
             isDarkMode
-              ? "bg-slate-800 border-slate-700 text-white"
+              ? "bg-vault-bg border-vault-border text-white"
               : "bg-white border-slate-200 text-slate-600"
           }`}
         >
@@ -95,26 +96,29 @@ function Navbar({
 
         {/* Dark Mode */}
         <button
+          type="button"
           onClick={onToggleDarkMode}
           className={`p-2 border rounded-lg transition-colors ${
             isDarkMode
-              ? "bg-slate-700 border-slate-600 text-yellow-400"
+              ? "bg-vault-slate-800 border-vault-slate-700 text-yellow-400"
               : "bg-white border-slate-200 text-slate-600"
           }`}
           title={isDarkMode ? "Light Mode" : "Dark Mode"}
+          aria-label={isDarkMode ? "Switch to light mode" : "Switch to dark mode"}
+          aria-pressed={isDarkMode}
         >
           {isDarkMode ? <FiSun /> : <FiMoon />}
         </button>
 
         {/* Add Link */}
         <button
+          type="button"
           onClick={onAddClick}
-          className="flex items-center gap-2 bg-slate-900 text-white px-4 py-2 rounded-lg text-sm hover:bg-slate-700 transition"
+          className="flex items-center gap-2 bg-vault-primary-dark text-white px-4 py-2 rounded-lg text-sm hover:bg-vault-primary transition"
         >
           <FiPlus />
           Add Link
         </button>
-
       </div>
     </nav>
   );

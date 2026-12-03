@@ -1,121 +1,106 @@
-
 import { useFormik } from "formik";
-import * as Yup from "yup";
 import { Link, useNavigate } from "react-router-dom";
+import {
+  FiKey,
+  FiMail,
+  FiSend,
+  FiArrowLeft,
+  FiArrowRight,
+} from "react-icons/fi";
 
 function ForgotPassword() {
-
   const navigate = useNavigate();
 
   const formik = useFormik({
-
     initialValues: {
       email: "",
     },
 
-    validationSchema: Yup.object({
-
-      email: Yup.string()
-        .email("Invalid email address")
-        .required("Email is required"),
-
-    }),
-
     onSubmit: (values) => {
+      console.log("Password Recovery Data:", values);
 
-      console.log("Reset Request:", values);
-
-      // Navigate to OTP page
-      navigate("/verify-otp");
-
+      navigate("/verify-otp", {
+        state: { email: values.email },
+      });
     },
-
   });
 
   return (
-
-    <div className="min-h-screen bg-[#020617] flex items-center justify-center px-4">
-
-      <div className="w-full max-w-md bg-[#0f172a] p-8 rounded-2xl border border-slate-800">
-
-        {/* Header */}
-        <div className="text-center mb-8">
-
-          <h1 className="text-3xl font-bold text-white mb-4">
-            LinkVault
-          </h1>
-
-          <h2 className="text-2xl font-semibold text-white">
-            Forgot Password?
-          </h2>
-
-          <p className="text-slate-400 text-sm mt-3">
-            Enter your email address and we'll send you a verification code.
-          </p>
-
+    <div className="w-full max-w-[440px] mx-auto">
+      {/* Header */}
+      <div className="text-center mb-6">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-vault-primary/10 border border-vault-primary/20 text-vault-primary-soft text-[11px] mb-4">
+          <FiKey size={13} />
+          Password Recovery
         </div>
 
-        {/* Form */}
-        <form
-          onSubmit={formik.handleSubmit}
-          className="space-y-5"
-        >
+        <h1 className="text-[28px] font-bold text-white mb-2">
+          Reset your password
+        </h1>
 
+        <p className="text-slate-400 text-sm leading-relaxed">
+          Forgot your password? Enter your email address and we will
+          send you a 6-digit verification code to reset it.
+        </p>
+      </div>
+
+      {/* Recovery Card */}
+      <div className="bg-vault-card border border-slate-800 rounded-2xl p-8">
+        <form onSubmit={formik.handleSubmit} className="space-y-4">
+          {/* Email */}
           <div>
-
-            <label className="block text-sm text-slate-300 mb-2">
-              Email Address
+            <label
+              htmlFor="email"
+              className="block text-[11px] font-medium text-slate-300 mb-2"
+            >
+              REGISTERED EMAIL
             </label>
 
-            <input
-              type="email"
-              name="email"
-              placeholder="Enter your email"
-              value={formik.values.email}
-              onChange={formik.handleChange}
-              onBlur={formik.handleBlur}
-              className="w-full bg-slate-800 text-white border border-slate-700 rounded-lg p-3 outline-none focus:border-blue-500"
-            />
+            <div className="relative">
+              <FiMail
+                size={16}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+              />
 
-            {/* Validation Error */}
-            {formik.touched.email && formik.errors.email && (
-
-              <p className="text-red-400 text-sm mt-1">
-                {formik.errors.email}
-              </p>
-
-            )}
-
+              <input
+                id="email"
+                type="email"
+                name="email"
+                autoComplete="email"
+                placeholder="you@domain.com"
+                required
+                value={formik.values.email}
+                onChange={formik.handleChange}
+                onBlur={formik.handleBlur}
+                className="w-full bg-slate-800/90 border border-slate-700 rounded-xl py-3 pl-10 pr-3 text-sm text-white placeholder:text-slate-500 outline-none focus:border-vault-primary transition"
+              />
+            </div>
           </div>
 
-          {/* Submit Button */}
+          {/* Send Verification Code */}
           <button
             type="submit"
-            className="w-full bg-white text-slate-900 font-semibold py-3 rounded-lg hover:bg-slate-200 transition"
+            className="w-full flex items-center justify-center gap-2 bg-slate-100 hover:bg-white text-slate-950 font-semibold text-sm py-3 rounded-xl transition duration-200"
           >
+            <FiSend size={16} />
             Send Verification Code
+            <FiArrowRight size={16} />
           </button>
-
         </form>
 
         {/* Back to Login */}
-        <div className="text-center mt-6">
-
+        <div className="text-center mt-8">
           <Link
             to="/login"
-            className="text-blue-400 text-sm hover:text-blue-300"
+            className="inline-flex items-center gap-2 text-xs text-slate-400 hover:text-white transition"
           >
-            Back to Login
+            <FiArrowLeft size={13} />
+            Back to Sign In
           </Link>
-
         </div>
-
       </div>
-
     </div>
-
   );
-
 }
 
 export default ForgotPassword;

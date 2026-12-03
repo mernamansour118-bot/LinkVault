@@ -1,157 +1,209 @@
-
 import { useState } from "react";
 import { useFormik } from "formik";
-import * as Yup from "yup";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import {
+  FiKey,
+  FiMail,
+  FiShield,
+  FiLock,
+  FiEye,
+  FiEyeOff,
+} from "react-icons/fi";
 
 function ResetPassword() {
-
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const email = location.state?.email || "alex@example.com";
+
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [submitError, setSubmitError] = useState("");
 
   const formik = useFormik({
-
     initialValues: {
       password: "",
       confirmPassword: "",
     },
 
-    validationSchema: Yup.object({
-
-      password: Yup.string()
-        .min(8, "Password must be at least 8 characters")
-        .required("Password is required"),
-
-      confirmPassword: Yup.string()
-        .oneOf([Yup.ref("password")], "Passwords must match")
-        .required("Please confirm your password"),
-
-    }),
-
     onSubmit: (values) => {
+      setSubmitError("");
+
+      if (values.password.length < 8) {
+        setSubmitError("Password must be at least 8 characters.");
+        return;
+      }
+
+      if (values.password !== values.confirmPassword) {
+        setSubmitError("Passwords do not match.");
+        return;
+      }
 
       console.log("New Password:", values.password);
 
       navigate("/login");
-
     },
-
   });
 
   return (
-
-    <div className="min-h-screen bg-[#020617] flex items-center justify-center px-4">
-
-      <div className="w-full max-w-md bg-[#0f172a] p-8 rounded-2xl border border-slate-800">
-
-        <div className="text-center mb-8">
-
-          <h1 className="text-3xl font-bold text-white mb-4">
-            LinkVault
-          </h1>
-
-          <h2 className="text-2xl font-semibold text-white">
-            Reset Password
-          </h2>
-
-          <p className="text-slate-400 text-sm mt-3">
-            Create a new password for your account.
-          </p>
-
+    <div className="w-full max-w-[306px] mx-auto">
+      {/* Header */}
+      <div className="text-center mb-5">
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-vault-primary/10 border border-vault-primary/20 text-vault-primary-soft text-[9px] mb-3">
+          <FiKey size={10} />
+          Security Verification
         </div>
 
-        <form onSubmit={formik.handleSubmit} className="space-y-5">
+        <h1 className="text-[21px] font-bold text-white mb-1.5">
+          Reset Your Password
+        </h1>
 
-          <div>
-
-            <label className="block text-sm text-slate-300 mb-2">
-              New Password
-            </label>
-
-            <input
-              type={showPassword ? "text" : "password"}
-              name="password"
-              placeholder="Enter new password"
-              value={formik.values.password}
-              onChange={formik.handleChange}
-              onBlur={formik.handleBlur}
-              className="w-full bg-slate-800 text-white border border-slate-700 rounded-lg p-3 outline-none focus:border-blue-500"
-            />
-
-            {formik.touched.password && formik.errors.password && (
-
-              <p className="text-red-400 text-sm mt-1">
-                {formik.errors.password}
-              </p>
-
-            )}
-
-          </div>
-
-          <div>
-
-            <label className="block text-sm text-slate-300 mb-2">
-              Confirm Password
-            </label>
-
-            <input
-              type={showPassword ? "text" : "password"}
-              name="confirmPassword"
-              placeholder="Confirm new password"
-              value={formik.values.confirmPassword}
-              onChange={formik.handleChange}
-              onBlur={formik.handleBlur}
-              className="w-full bg-slate-800 text-white border border-slate-700 rounded-lg p-3 outline-none focus:border-blue-500"
-            />
-
-            {formik.touched.confirmPassword && formik.errors.confirmPassword && (
-
-              <p className="text-red-400 text-sm mt-1">
-                {formik.errors.confirmPassword}
-              </p>
-
-            )}
-
-          </div>
-
-          <label className="flex items-center gap-2 text-slate-400 text-sm">
-
-            <input
-              type="checkbox"
-              checked={showPassword}
-              onChange={() => setShowPassword(!showPassword)}
-            />
-
-            Show Password
-
-          </label>
-
-          <button
-            type="submit"
-            className="w-full bg-white text-slate-900 font-semibold py-3 rounded-lg hover:bg-slate-200 transition"
-          >
-            Reset Password
-          </button>
-
-        </form>
-
-        <div className="text-center mt-6">
-
-          <Link
-            to="/login"
-            className="text-blue-400 text-sm hover:text-blue-300"
-          >
-            Back to Login
-          </Link>
-
-        </div>
-
+        <p className="text-slate-400 text-[10px] leading-relaxed">
+          Enter your 6-digit OTP code and choose a new secure
+          password for your vault.
+        </p>
       </div>
 
+      {/* Reset Password Card */}
+      <div className="bg-vault-card border border-slate-800 rounded-xl p-5">
+        <form onSubmit={formik.handleSubmit} className="space-y-3">
+          {/* Verified Email */}
+          <div className="flex items-center justify-between bg-slate-800/70 border border-slate-800 rounded-lg px-3 py-2.5">
+            <div className="flex items-center gap-2 min-w-0">
+              <FiMail size={12} className="text-vault-primary-light shrink-0" />
+
+              <span className="text-[9px] text-slate-200 truncate">
+                {email}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-1 text-emerald-400 shrink-0">
+              <FiShield size={11} />
+              <span className="text-[8px]">Verified Email</span>
+            </div>
+          </div>
+
+          {/* New Password */}
+          <div>
+            <label
+              htmlFor="password"
+              className="block text-[9px] font-medium tracking-wide text-slate-300 mb-1.5"
+            >
+              NEW PASSWORD
+            </label>
+
+            <div className="relative">
+              <FiLock
+                size={13}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+              />
+
+              <input
+                id="password"
+                type={showPassword ? "text" : "password"}
+                name="password"
+                autoComplete="new-password"
+                placeholder="At least 8 characters"
+                minLength={8}
+                required
+                value={formik.values.password}
+                onChange={formik.handleChange}
+                onBlur={formik.handleBlur}
+                className="w-full bg-slate-800/90 border border-slate-700 rounded-lg py-2.5 pl-9 pr-9 text-[10px] text-white placeholder:text-slate-500 outline-none focus:border-vault-primary transition"
+              />
+
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                aria-label="Toggle new password visibility"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition"
+              >
+                {showPassword ? (
+                  <FiEyeOff size={13} />
+                ) : (
+                  <FiEye size={13} />
+                )}
+              </button>
+            </div>
+          </div>
+
+          {/* Confirm Password */}
+          <div>
+            <label
+              htmlFor="confirmPassword"
+              className="block text-[9px] font-medium tracking-wide text-slate-300 mb-1.5"
+            >
+              CONFIRM NEW PASSWORD
+            </label>
+
+            <div className="relative">
+              <FiLock
+                size={13}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+              />
+
+              <input
+                id="confirmPassword"
+                type={showConfirmPassword ? "text" : "password"}
+                name="confirmPassword"
+                autoComplete="new-password"
+                placeholder="Repeat your new password"
+                required
+                value={formik.values.confirmPassword}
+                onChange={formik.handleChange}
+                onBlur={formik.handleBlur}
+                className="w-full bg-slate-800/90 border border-slate-700 rounded-lg py-2.5 pl-9 pr-9 text-[10px] text-white placeholder:text-slate-500 outline-none focus:border-vault-primary transition"
+              />
+
+              <button
+                type="button"
+                onClick={() =>
+                  setShowConfirmPassword(!showConfirmPassword)
+                }
+                aria-label="Toggle confirm password visibility"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition"
+              >
+                {showConfirmPassword ? (
+                  <FiEyeOff size={13} />
+                ) : (
+                  <FiEye size={13} />
+                )}
+              </button>
+            </div>
+          </div>
+
+          {/* Error Message */}
+          {submitError && (
+            <p className="text-red-400 text-[9px] text-center">
+              {submitError}
+            </p>
+          )}
+
+          {/* Reset Button */}
+          <button
+            type="submit"
+            className="w-full flex items-center justify-center gap-2 bg-slate-100 hover:bg-white text-slate-950 font-semibold text-[10px] py-2.5 rounded-lg transition duration-200"
+          >
+            <FiKey size={12} />
+            Reset Password
+          </button>
+        </form>
+
+        {/* Sign In */}
+        <div className="text-center mt-4">
+          <p className="text-[9px] text-slate-400">
+            Remember your credentials?{" "}
+            <Link
+              to="/login"
+              className="text-white font-medium hover:text-vault-primary-soft transition"
+            >
+              Sign In
+            </Link>
+          </p>
+        </div>
+      </div>
     </div>
-
   );
-
 }
 
 export default ResetPassword;

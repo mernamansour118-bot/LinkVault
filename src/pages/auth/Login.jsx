@@ -1,152 +1,210 @@
-import { useFormik } from "formik";
-import * as Yup from "yup";
 import { useState } from "react";
+import { useFormik } from "formik";
 import { Link, useNavigate } from "react-router-dom";
+import {
+  FiShield,
+  FiMail,
+  FiLock,
+  FiEye,
+  FiEyeOff,
+  FiLogIn,
+  FiArrowRight,
+} from "react-icons/fi";
+import { FcGoogle } from "react-icons/fc";
+import { FiGithub } from "react-icons/fi";
 
 function Login() {
   const [showPassword, setShowPassword] = useState(false);
-
   const navigate = useNavigate();
 
   const formik = useFormik({
     initialValues: {
       email: "",
       password: "",
+      rememberMe: false,
     },
 
-    validationSchema: Yup.object({
-      email: Yup.string()
-        .email("Invalid email address")
-        .required("Email is required"),
-
-      password: Yup.string()
-        .min(8, "Password must be at least 8 characters")
-        .required("Password is required"),
-    }),
-
     onSubmit: (values) => {
-      // Save login status
-      localStorage.setItem(
-        "linkvault_user",
-        JSON.stringify({
-          email: values.email,
-        })
-      );
+      console.log("Login Form Data:", values);
 
-      // Navigate to Dashboard
+      // Demo navigation (Frontend only)
       navigate("/dashboard");
     },
   });
 
   return (
-    <div className="min-h-screen bg-[#020617] flex items-center justify-center px-4">
-      <div className="w-full max-w-md bg-[#0f172a] p-8 rounded-2xl border border-slate-800">
-
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-white mb-2">
-            LinkVault
-          </h1>
-
-          <h2 className="text-xl font-semibold text-white">
-            Welcome back
-          </h2>
-
-          <p className="text-slate-400 text-sm mt-2">
-            Sign in to access your saved bookmarks
-          </p>
+    <div className="w-full max-w-85 mx-auto">
+      {/* Header */}
+      <div className="text-center mb-6">
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-vault-primary/10 border border-vault-primary/20 text-vault-primary-soft text-[10px] mb-3">
+          <FiShield size={11} />
+          Secure Sign In
         </div>
 
-        <form onSubmit={formik.handleSubmit} className="space-y-5">
+        <h1 className="text-2xl font-bold text-white mb-2">
+          Welcome back
+        </h1>
 
+        <p className="text-slate-400 text-xs leading-relaxed">
+          Sign in to your LinkVault account to access your saved links
+          and collections.
+        </p>
+      </div>
+
+      {/* Login Card */}
+      <div className="bg-vault-card border border-vault-border rounded-xl p-5">
+        <form onSubmit={formik.handleSubmit} className="space-y-3">
           {/* Email */}
           <div>
-            <label className="block text-sm text-slate-300 mb-2">
-              Email Address
+            <label
+              htmlFor="email"
+              className="block text-[10px] font-medium text-slate-300 mb-1.5"
+            >
+              EMAIL ADDRESS
             </label>
 
-            <input
-              type="email"
-              name="email"
-              placeholder="Enter your email"
-              value={formik.values.email}
-              onChange={formik.handleChange}
-              onBlur={formik.handleBlur}
-              className="w-full bg-slate-800 text-white border border-slate-700 rounded-lg p-3 outline-none focus:border-blue-500"
-            />
+            <div className="relative">
+              <FiMail
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                size={14}
+              />
 
-            {formik.touched.email && formik.errors.email && (
-              <p className="text-red-400 text-sm mt-1">
-                {formik.errors.email}
-              </p>
-            )}
+              <input
+                id="email"
+                type="email"
+                name="email"
+                autoComplete="email"
+                placeholder="you@example.com"
+                value={formik.values.email}
+                onChange={formik.handleChange}
+                onBlur={formik.handleBlur}
+                className="w-full bg-slate-800/90 border border-slate-700 rounded-lg py-2.5 pl-9 pr-3 text-xs text-white placeholder:text-slate-500 outline-none focus:border-vault-primary transition"
+              />
+            </div>
           </div>
 
           {/* Password */}
           <div>
-            <label className="block text-sm text-slate-300 mb-2">
-              Password
-            </label>
+            <div className="flex justify-between items-center mb-1.5">
+              <label
+                htmlFor="password"
+                className="text-[10px] font-medium text-slate-300"
+              >
+                PASSWORD
+              </label>
+
+              <Link
+                to="/forgot-password"
+                className="text-[10px] text-vault-primary-light hover:text-vault-primary-soft transition"
+              >
+                Forgot password?
+              </Link>
+            </div>
 
             <div className="relative">
+              <FiLock
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                size={14}
+              />
+
               <input
+                id="password"
                 type={showPassword ? "text" : "password"}
                 name="password"
-                placeholder="Enter your password"
+                autoComplete="current-password"
+                placeholder="••••••••"
                 value={formik.values.password}
                 onChange={formik.handleChange}
                 onBlur={formik.handleBlur}
-                className="w-full bg-slate-800 text-white border border-slate-700 rounded-lg p-3 pr-16 outline-none focus:border-blue-500"
+                className="w-full bg-slate-800/90 border border-slate-700 rounded-lg py-2.5 pl-9 pr-10 text-xs text-white placeholder:text-slate-500 outline-none focus:border-vault-primary transition"
               />
 
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-3 text-blue-400 text-sm"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition"
+                aria-label="Toggle password visibility"
               >
-                {showPassword ? "Hide" : "Show"}
+                {showPassword ? (
+                  <FiEyeOff size={14} />
+                ) : (
+                  <FiEye size={14} />
+                )}
               </button>
             </div>
-
-            {formik.touched.password && formik.errors.password && (
-              <p className="text-red-400 text-sm mt-1">
-                {formik.errors.password}
-              </p>
-            )}
           </div>
 
-          {/* Remember me */}
-          <div className="flex justify-between items-center text-sm">
-            <label className="flex items-center gap-2 text-slate-400">
-              <input type="checkbox" />
-              Remember me
-            </label>
+          {/* Remember Me */}
+          <div className="flex items-center gap-2 pt-1">
+            <input
+              id="rememberMe"
+              type="checkbox"
+              name="rememberMe"
+              checked={formik.values.rememberMe}
+              onChange={formik.handleChange}
+              className="w-3 h-3 accent-blue-500 cursor-pointer"
+            />
 
-            <Link
-              to="/forgot-password"
-              className="text-blue-400 hover:text-blue-300"
+            <label
+              htmlFor="rememberMe"
+              className="text-[10px] text-slate-400 cursor-pointer"
             >
-              Forgot Password?
-            </Link>
+              Remember me on this device
+            </label>
           </div>
 
-          {/* Submit */}
+          {/* Sign In Button */}
           <button
             type="submit"
-            className="w-full bg-white text-slate-900 font-semibold py-3 rounded-lg hover:bg-slate-200 transition"
+            className="w-full flex items-center justify-center gap-2 bg-slate-100 hover:bg-white text-slate-950 font-semibold text-xs py-2.5 rounded-lg transition duration-200"
           >
+            <FiLogIn size={14} />
             Sign In
           </button>
-
         </form>
 
-        <p className="text-center text-slate-400 text-sm mt-6">
+        {/* Divider */}
+        <div className="flex items-center gap-3 my-4">
+          <div className="flex-1 h-px bg-slate-800"></div>
+
+          <span className="text-[9px] text-slate-500">
+            OR CONTINUE WITH
+          </span>
+
+          <div className="flex-1 h-px bg-slate-800"></div>
+        </div>
+
+        {/* Social Login */}
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            className="flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] py-2.5 rounded-lg transition"
+          >
+            <FcGoogle size={15} />
+            Google
+          </button>
+
+          <button
+            type="button"
+            className="flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] py-2.5 rounded-lg transition"
+          >
+            <FiGithub size={15} />
+            GitHub
+          </button>
+        </div>
+
+        {/* Register Link */}
+        <p className="text-center text-[10px] text-slate-400 mt-5">
           Don't have an account?
 
-          <Link to="/register" className="text-blue-400 ml-1">
-            Register
+          <Link
+            to="/register"
+            className="text-white font-medium ml-1 hover:text-vault-primary-light transition"
+          >
+            Create one now
+            <FiArrowRight className="inline ml-1" size={11} />
           </Link>
         </p>
-
       </div>
     </div>
   );

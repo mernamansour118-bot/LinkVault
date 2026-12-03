@@ -3,18 +3,17 @@ import { FiAlertTriangle, FiTrash2, FiX } from "react-icons/fi";
 
 import DashboardLayout from "../../components/layout/DashboardLayout";
 import BookmarkCard from "../../components/ui/BookmarkCard";
-import { bookmarks as initialBookmarks } from "../../store/bookmarks";
 import AddBookmark from "../../components/ui/AddBookmark";
+import { bookmarks as initialBookmarks } from "../../store/bookmarks";
 
 function Dashboard() {
-  // Default Collections
   const defaultCollections = [
     "Frontend & React",
     "AI & Tools",
     "Reading List",
   ];
 
-  // Load Bookmarks from LocalStorage
+  // Load Bookmarks
   const [bookmarks, setBookmarks] = useState(() => {
     try {
       const savedBookmarks = localStorage.getItem("linkvault_bookmarks");
@@ -28,7 +27,7 @@ function Dashboard() {
     }
   });
 
-  // Load Collections from LocalStorage
+  // Load Collections
   const [collections, setCollections] = useState(() => {
     try {
       const savedCollections = localStorage.getItem("linkvault_collections");
@@ -46,11 +45,9 @@ function Dashboard() {
   const [sortOrder, setSortOrder] = useState("newest");
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingBookmark, setEditingBookmark] = useState(null);
-
-  // Bookmark Delete Confirmation
   const [bookmarkToDelete, setBookmarkToDelete] = useState(null);
 
-  // View Mode: Grid or List
+  // View Mode
   const [viewMode, setViewMode] = useState(() => {
     const savedViewMode = localStorage.getItem("linkvault_view_mode");
 
@@ -63,7 +60,7 @@ function Dashboard() {
     value: "all",
   });
 
-  // Dark Mode State
+  // Dark Mode
   const [isDarkMode, setIsDarkMode] = useState(() => {
     return localStorage.getItem("linkvault_theme") === "dark";
   });
@@ -124,7 +121,7 @@ function Dashboard() {
     }
   };
 
-  // Add New Collection
+  // Add Collection
   const handleAddCollection = (collectionName) => {
     const newName = collectionName.trim();
 
@@ -154,7 +151,6 @@ function Dashboard() {
       )
     );
 
-    // Move Bookmarks to Uncategorized
     setBookmarks((prevBookmarks) =>
       prevBookmarks.map((bookmark) =>
         bookmark.category === collectionName
@@ -166,7 +162,6 @@ function Dashboard() {
       )
     );
 
-    // Reset Active Filter
     if (
       activeFilter.type === "collection" &&
       activeFilter.value === collectionName
@@ -192,7 +187,7 @@ function Dashboard() {
     );
   };
 
-  // Open Bookmark Delete Confirmation
+  // Open Delete Confirmation
   const handleDelete = (id) => {
     const selectedBookmark = bookmarks.find(
       (bookmark) => bookmark.id === id
@@ -291,9 +286,9 @@ function Dashboard() {
   });
 
   // Search
-  const filteredBookmarks = filteredByCategory.filter((bookmark) => {
-    const search = searchTerm.toLowerCase();
+  const search = searchTerm.toLowerCase();
 
+  const filteredBookmarks = filteredByCategory.filter((bookmark) => {
     return (
       bookmark.title.toLowerCase().includes(search) ||
       bookmark.domain.toLowerCase().includes(search) ||
@@ -332,12 +327,20 @@ function Dashboard() {
       onViewModeChange={handleViewModeChange}
     >
       {/* Page Header */}
-      <div className={`mb-8 ${isDarkMode ? "text-white" : "text-slate-900"}`}>
+      <div
+        className={`mb-8 ${
+          isDarkMode ? "text-white" : "text-slate-900"
+        }`}
+      >
         <h1 className="text-2xl font-bold">
           {pageTitle}
         </h1>
 
-        <p className={`text-sm mt-2 ${isDarkMode ? "text-slate-400" : "text-slate-500"}`}>
+        <p
+          className={`text-sm mt-2 ${
+            isDarkMode ? "text-slate-400" : "text-slate-500"
+          }`}
+        >
           {filteredBookmarks.length} bookmarks found
         </p>
       </div>
@@ -346,31 +349,39 @@ function Dashboard() {
       <div
         className={
           viewMode === "grid"
-            ? "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6"
+            ? "grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6"
             : "flex flex-col gap-4"
         }
       >
-     {filteredBookmarks.map((bookmark) => (
-  <BookmarkCard
-    key={bookmark.id}
-    bookmark={bookmark}
-    onToggleFavorite={handleToggleFavorite}
-    onDelete={handleDelete}
-    onEdit={handleEdit}
-    isDarkMode={isDarkMode}
-    viewMode={viewMode}
-  />
-))}
+        {filteredBookmarks.map((bookmark) => (
+          <BookmarkCard
+            key={bookmark.id}
+            bookmark={bookmark}
+            onToggleFavorite={handleToggleFavorite}
+            onDelete={handleDelete}
+            onEdit={handleEdit}
+            isDarkMode={isDarkMode}
+            viewMode={viewMode}
+          />
+        ))}
       </div>
 
       {/* Empty State */}
       {filteredBookmarks.length === 0 && (
         <div className="text-center py-20">
-          <h2 className={`text-xl font-semibold ${isDarkMode ? "text-slate-200" : "text-slate-700"}`}>
+          <h2
+            className={`text-xl font-semibold ${
+              isDarkMode ? "text-slate-200" : "text-slate-700"
+            }`}
+          >
             No bookmarks found
           </h2>
 
-          <p className={`mt-2 ${isDarkMode ? "text-slate-400" : "text-slate-500"}`}>
+          <p
+            className={`mt-2 ${
+              isDarkMode ? "text-slate-400" : "text-slate-500"
+            }`}
+          >
             Try searching with another keyword.
           </p>
         </div>
@@ -379,13 +390,13 @@ function Dashboard() {
       {/* Add / Edit Modal */}
       {isAddModalOpen && (
         <AddBookmark
-  onClose={handleCloseModal}
-  onAdd={handleAddBookmark}
-  editingBookmark={editingBookmark}
-  onUpdate={handleUpdateBookmark}
-  collections={collections}
-  isDarkMode={isDarkMode}
-/>
+          onClose={handleCloseModal}
+          onAdd={handleAddBookmark}
+          editingBookmark={editingBookmark}
+          onUpdate={handleUpdateBookmark}
+          collections={collections}
+          isDarkMode={isDarkMode}
+        />
       )}
 
       {/* Delete Bookmark Confirmation Modal */}
@@ -401,28 +412,37 @@ function Dashboard() {
                 : "bg-white text-slate-900"
             }`}
             onClick={(event) => event.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-bookmark-title"
           >
             {/* Modal Header */}
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-3">
-                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-red-100 text-red-600">
+                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-vault-danger-soft text-vault-danger-dark">
                   <FiAlertTriangle size={24} />
                 </div>
 
                 <div>
-                  <h2 className="text-lg font-bold">
+                  <h2
+                    id="delete-bookmark-title"
+                    className="text-lg font-bold"
+                  >
                     Delete Bookmark
                   </h2>
 
-                  <p className={`mt-1 text-sm ${
-                    isDarkMode ? "text-slate-400" : "text-slate-500"
-                  }`}>
+                  <p
+                    className={`mt-1 text-sm ${
+                      isDarkMode ? "text-slate-400" : "text-slate-500"
+                    }`}
+                  >
                     This action cannot be undone.
                   </p>
                 </div>
               </div>
 
               <button
+                type="button"
                 onClick={() => setBookmarkToDelete(null)}
                 className={`rounded-lg p-2 transition ${
                   isDarkMode
@@ -436,12 +456,16 @@ function Dashboard() {
             </div>
 
             {/* Modal Message */}
-            <div className={`my-6 rounded-xl p-4 ${
-              isDarkMode ? "bg-slate-700/60" : "bg-slate-50"
-            }`}>
-              <p className={`text-sm ${
-                isDarkMode ? "text-slate-300" : "text-slate-600"
-              }`}>
+            <div
+              className={`my-6 rounded-xl p-4 ${
+                isDarkMode ? "bg-slate-700/60" : "bg-slate-50"
+              }`}
+            >
+              <p
+                className={`text-sm ${
+                  isDarkMode ? "text-slate-300" : "text-slate-600"
+                }`}
+              >
                 Are you sure you want to delete:
               </p>
 
@@ -453,6 +477,7 @@ function Dashboard() {
             {/* Modal Actions */}
             <div className="flex justify-end gap-3">
               <button
+                type="button"
                 onClick={() => setBookmarkToDelete(null)}
                 className={`rounded-xl px-5 py-2.5 text-sm font-semibold transition ${
                   isDarkMode
@@ -464,8 +489,9 @@ function Dashboard() {
               </button>
 
               <button
+                type="button"
                 onClick={handleConfirmDelete}
-                className="flex items-center gap-2 rounded-xl bg-red-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700"
+                className="flex items-center gap-2 rounded-xl bg-vault-danger-dark px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-vault-danger-strong"
               >
                 <FiTrash2 size={16} />
                 Delete
