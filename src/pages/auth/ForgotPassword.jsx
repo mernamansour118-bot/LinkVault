@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useFormik } from "formik";
 import { Link, useNavigate } from "react-router-dom";
 import {
@@ -8,20 +9,49 @@ import {
   FiArrowRight,
 } from "react-icons/fi";
 
+import authService from "../../services/authService";
+import { validateEmail } from "../../utils/validation";
+
 function ForgotPassword() {
   const navigate = useNavigate();
+  const [error, setError] = useState("");
 
   const formik = useFormik({
     initialValues: {
       email: "",
     },
 
-    onSubmit: (values) => {
-      console.log("Password Recovery Data:", values);
+    validate: (values) => {
+      const errors = {};
 
-      navigate("/verify-otp", {
-        state: { email: values.email },
-      });
+      if (!values.email.trim()) {
+        errors.email = "Email is required";
+      } else if (!validateEmail(values.email)) {
+        errors.email = "Please enter a valid email address";
+      }
+
+      return errors;
+    },
+
+    onSubmit: async (values, { setSubmitting }) => {
+      setError("");
+
+      try {
+        await authService.forgotPassword({
+          email: values.email.trim(),
+        });
+
+        navigate("/reset-password", {
+          state: { email: values.email.trim() },
+        });
+      } catch (err) {
+        setError(
+          err.response?.data?.message ||
+            "Something went wrong. Please try again."
+        );
+      } finally {
+        setSubmitting(false);
+      }
     },
   });
 
@@ -40,7 +70,7 @@ function ForgotPassword() {
 
         <p className="text-slate-400 text-sm leading-relaxed">
           Forgot your password? Enter your email address and we will
-          send you a 6-digit verification code to reset it.
+          send you a 4-digit verification code to reset it.
         </p>
       </div>
 
@@ -70,21 +100,40 @@ function ForgotPassword() {
                 placeholder="you@domain.com"
                 required
                 value={formik.values.email}
-                onChange={formik.handleChange}
+                onChange={(e) => {
+                  setError("");
+                  formik.handleChange(e);
+                }}
                 onBlur={formik.handleBlur}
                 className="w-full bg-slate-800/90 border border-slate-700 rounded-xl py-3 pl-10 pr-3 text-sm text-white placeholder:text-slate-500 outline-none focus:border-vault-primary transition"
               />
             </div>
+
+            {formik.touched.email && formik.errors.email && (
+              <p className="text-red-400 text-xs mt-2">
+                {formik.errors.email}
+              </p>
+            )}
           </div>
+
+          {/* API Error */}
+          {error && (
+            <p className="text-red-400 text-xs text-center">
+              {error}
+            </p>
+          )}
 
           {/* Send Verification Code */}
           <button
             type="submit"
-            className="w-full flex items-center justify-center gap-2 bg-slate-100 hover:bg-white text-slate-950 font-semibold text-sm py-3 rounded-xl transition duration-200"
+            disabled={formik.isSubmitting}
+            className="w-full flex items-center justify-center gap-2 bg-slate-100 hover:bg-white text-slate-950 font-semibold text-sm py-3 rounded-xl transition duration-200 disabled:opacity-60 disabled:cursor-not-allowed"
           >
             <FiSend size={16} />
-            Send Verification Code
-            <FiArrowRight size={16} />
+            {formik.isSubmitting
+              ? "Sending..."
+              : "Send Verification Code"}
+            {!formik.isSubmitting && <FiArrowRight size={16} />}
           </button>
         </form>
 

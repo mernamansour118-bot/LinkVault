@@ -8,16 +8,32 @@ import {
   FiArrowLeft,
 } from "react-icons/fi";
 
+import authService from "../../services/authService";
+import { validateOTP } from "../../utils/validation";
+
 function VerifyOTP() {
-  const [otp, setOtp] = useState(["", "", "", "", "", ""]);
-  const [countdown, setCountdown] = useState(36);
+  const [otp, setOtp] = useState(["", "", "", ""]);
+  const [countdown, setCountdown] = useState(0);
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const [isVerifying, setIsVerifying] = useState(false);
+  const [isResending, setIsResending] = useState(false);
+  const [remainingAttempts, setRemainingAttempts] = useState(null);
 
   const inputRefs = useRef([]);
   const navigate = useNavigate();
   const location = useLocation();
 
-  const email = location.state?.email || "alex@example.com";
+const email =
+  location.state?.email ||
+  new URLSearchParams(location.search).get("email") ||
+  sessionStorage.getItem("pendingVerificationEmail");
+
+  useEffect(() => {
+    if (!email) {
+      navigate("/register", { replace: true });
+    }
+  }, [email, navigate]);
 
   useEffect(() => {
     if (countdown <= 0) return;
@@ -48,8 +64,9 @@ function VerifyOTP() {
 
     setOtp(newOtp);
     setError("");
+    setSuccess("");
 
-    if (digit && index < 5) {
+    if (digit && index < 3) {
       inputRefs.current[index + 1]?.focus();
     }
   };
@@ -65,7 +82,7 @@ function VerifyOTP() {
       inputRefs.current[index - 1]?.focus();
     }
 
-    if (e.key === "ArrowRight" && index < 5) {
+    if (e.key === "ArrowRight" && index < 3) {
       inputRefs.current[index + 1]?.focus();
     }
   };
@@ -76,11 +93,11 @@ function VerifyOTP() {
     const pastedCode = e.clipboardData
       .getData("text")
       .replace(/\D/g, "")
-      .slice(0, 6);
+      .slice(0, 4);
 
     if (!pastedCode) return;
 
-    const newOtp = Array(6).fill("");
+    const newOtp = Array(4).fill("");
 
     pastedCode.split("").forEach((digit, index) => {
       newOtp[index] = digit;
@@ -88,39 +105,86 @@ function VerifyOTP() {
 
     setOtp(newOtp);
     setError("");
+    setSuccess("");
 
-    const nextIndex = Math.min(pastedCode.length, 5);
+    const nextIndex = Math.min(pastedCode.length, 3);
     inputRefs.current[nextIndex]?.focus();
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     const code = otp.join("");
 
-    if (code.length !== 6) {
-      setError("Please enter the complete 6-digit security code.");
+    if (!validateOTP(code)) {
+      setError("Please enter the complete 4-digit security code.");
       return;
     }
 
-    console.log("OTP Code:", code);
-
-    navigate("/reset-password", {
-      state: { email },
-    });
-  };
-
-  const handleResend = () => {
-    if (countdown > 0) return;
-
-    console.log("Resend verification code to:", email);
-
-    setOtp(["", "", "", "", "", ""]);
     setError("");
-    setCountdown(36);
+    setSuccess("");
+    setIsVerifying(true);
 
-    inputRefs.current[0]?.focus();
+    try {
+      await authService.verifyOTP({
+        email,
+        otp: code,
+      });
+
+      navigate("/login", {
+        replace: true,
+        state: {
+          email,
+          message: "Your email has been verified successfully. Please log in.",
+        },
+      });
+    } catch (error) {
+      const message =
+        error.response?.data?.message ||
+        "Verification failed. Please check your code and try again.";
+
+      setError(Array.isArray(message) ? message.join(" ") : message);
+    } finally {
+      setIsVerifying(false);
+    }
   };
+
+  const handleResend = async () => {
+    if (countdown > 0 || isResending) return;
+
+    setError("");
+    setSuccess("");
+    setIsResending(true);
+
+    try {
+      const response = await authService.resendOTP({ email });
+
+      setOtp(["", "", "", ""]);
+      setCountdown(36);
+
+      if (typeof response.remainingAttempts === "number") {
+        setRemainingAttempts(response.remainingAttempts);
+      }
+
+      setSuccess("A new verification code has been requested.");
+      inputRefs.current[0]?.focus();
+    } catch (error) {
+      const status = error.response?.status;
+      const message =
+        error.response?.data?.message ||
+        "Unable to resend the code. Please try again.";
+
+      setError(Array.isArray(message) ? message.join(" ") : message);
+
+      if (status === 429) {
+        setCountdown(3600);
+      }
+    } finally {
+      setIsResending(false);
+    }
+  };
+
+  if (!email) return null;
 
   return (
     <div className="w-full max-w-[306px] mx-auto">
@@ -136,7 +200,7 @@ function VerifyOTP() {
         </h1>
 
         <p className="text-slate-400 text-[10px] leading-relaxed">
-          We sent a 6-digit confirmation code to your email. Enter it
+          We sent a 4-digit confirmation code to your email. Enter it
           below to verify your identity.
         </p>
       </div>
@@ -154,7 +218,7 @@ function VerifyOTP() {
           </div>
 
           <Link
-            to="/forgot-password"
+            to="/register"
             className="text-[9px] text-vault-primary-light hover:text-vault-primary-soft transition ml-2"
           >
             Change
@@ -164,7 +228,7 @@ function VerifyOTP() {
         <form onSubmit={handleSubmit}>
           {/* OTP Label */}
           <label className="block text-center text-[9px] font-medium tracking-wider text-slate-300 mb-2">
-            6-DIGIT SECURITY CODE
+            4-DIGIT SECURITY CODE
           </label>
 
           {/* OTP Inputs */}
@@ -194,6 +258,13 @@ function VerifyOTP() {
             </p>
           )}
 
+          {/* Success Message */}
+          {success && (
+            <p className="text-green-400 text-[9px] text-center mb-3">
+              {success}
+            </p>
+          )}
+
           {/* Resend Code */}
           <div className="bg-slate-800/50 rounded-lg py-2.5 px-2 text-center mb-4">
             <span className="text-[9px] text-slate-400">
@@ -211,32 +282,40 @@ function VerifyOTP() {
               <button
                 type="button"
                 onClick={handleResend}
-                className="text-[9px] font-semibold text-vault-primary-light hover:text-vault-primary-soft transition"
+                disabled={isResending}
+                className="text-[9px] font-semibold text-vault-primary-light hover:text-vault-primary-soft transition disabled:opacity-50"
               >
-                Resend Code
+                {isResending ? "Sending..." : "Resend Code"}
               </button>
+            )}
+
+            {remainingAttempts !== null && (
+              <p className="text-[9px] text-slate-500 mt-1">
+                {remainingAttempts} resend attempts remaining
+              </p>
             )}
           </div>
 
           {/* Verify Button */}
           <button
             type="submit"
-            className="w-full flex items-center justify-center gap-2 bg-slate-100 hover:bg-white text-slate-950 font-semibold text-[10px] py-2.5 rounded-lg transition duration-200"
+            disabled={isVerifying}
+            className="w-full flex items-center justify-center gap-2 bg-slate-100 hover:bg-white text-slate-950 font-semibold text-[10px] py-2.5 rounded-lg transition duration-200 disabled:opacity-60 disabled:cursor-not-allowed"
           >
             <FiCheckCircle size={12} />
-            Verify & Continue
-            <FiArrowRight size={12} />
+            {isVerifying ? "Verifying..." : "Verify & Continue"}
+            {!isVerifying && <FiArrowRight size={12} />}
           </button>
         </form>
 
         {/* Back Link */}
         <div className="text-center mt-6">
           <Link
-            to="/forgot-password"
+            to="/register"
             className="inline-flex items-center gap-1.5 text-[9px] text-slate-400 hover:text-white transition"
           >
             <FiArrowLeft size={10} />
-            Back to Request Code
+            Back to Register
           </Link>
         </div>
       </div>

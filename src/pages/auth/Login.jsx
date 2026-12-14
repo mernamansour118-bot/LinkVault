@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useFormik } from "formik";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import {
   FiShield,
   FiMail,
@@ -13,22 +13,72 @@ import {
 import { FcGoogle } from "react-icons/fc";
 import { FiGithub } from "react-icons/fi";
 
+import authService from "../../services/authService";
+import { validateEmail } from "../../utils/validation";
+
 function Login() {
   const [showPassword, setShowPassword] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+
   const navigate = useNavigate();
+  const location = useLocation();
 
   const formik = useFormik({
     initialValues: {
-      email: "",
+      email: location.state?.email || "",
       password: "",
       rememberMe: false,
     },
 
-    onSubmit: (values) => {
-      console.log("Login Form Data:", values);
+    validate: (values) => {
+      const errors = {};
 
-      // Demo navigation (Frontend only)
-      navigate("/dashboard");
+      if (!values.email.trim()) {
+        errors.email = "Email is required.";
+      } else if (!validateEmail(values.email)) {
+        errors.email = "Please enter a valid email address.";
+      }
+
+      if (!values.password) {
+        errors.password = "Password is required.";
+      }
+
+      return errors;
+    },
+
+    onSubmit: async (values) => {
+      setSubmitError("");
+
+      try {
+        const response = await authService.login({
+          email: values.email.trim(),
+          password: values.password,
+        });
+
+        if (!response.accessToken) {
+          throw new Error("Access token was not returned by the server.");
+        }
+
+        // Save access token
+        localStorage.setItem("accessToken", response.accessToken);
+
+        // Save user data if available
+        if (response.user) {
+          localStorage.setItem("user", JSON.stringify(response.user));
+        }
+
+        // Redirect to dashboard
+        navigate("/dashboard", { replace: true });
+      } catch (error) {
+        const message =
+          error.response?.data?.message ||
+          error.message ||
+          "Login failed. Please check your credentials and try again.";
+
+        setSubmitError(
+          Array.isArray(message) ? message.join(" ") : message
+        );
+      }
     },
   });
 
@@ -81,6 +131,12 @@ function Login() {
                 className="w-full bg-slate-800/90 border border-slate-700 rounded-lg py-2.5 pl-9 pr-3 text-xs text-white placeholder:text-slate-500 outline-none focus:border-vault-primary transition"
               />
             </div>
+
+            {formik.touched.email && formik.errors.email && (
+              <p className="text-red-400 text-[9px] mt-1">
+                {formik.errors.email}
+              </p>
+            )}
           </div>
 
           {/* Password */}
@@ -132,6 +188,12 @@ function Login() {
                 )}
               </button>
             </div>
+
+            {formik.touched.password && formik.errors.password && (
+              <p className="text-red-400 text-[9px] mt-1">
+                {formik.errors.password}
+              </p>
+            )}
           </div>
 
           {/* Remember Me */}
@@ -153,13 +215,21 @@ function Login() {
             </label>
           </div>
 
+          {/* Error Message */}
+          {submitError && (
+            <p className="text-red-400 text-[10px] text-center">
+              {submitError}
+            </p>
+          )}
+
           {/* Sign In Button */}
           <button
             type="submit"
-            className="w-full flex items-center justify-center gap-2 bg-slate-100 hover:bg-white text-slate-950 font-semibold text-xs py-2.5 rounded-lg transition duration-200"
+            disabled={formik.isSubmitting}
+            className="w-full flex items-center justify-center gap-2 bg-slate-100 hover:bg-white text-slate-950 font-semibold text-xs py-2.5 rounded-lg transition duration-200 disabled:opacity-60 disabled:cursor-not-allowed"
           >
             <FiLogIn size={14} />
-            Sign In
+            {formik.isSubmitting ? "Signing In..." : "Sign In"}
           </button>
         </form>
 

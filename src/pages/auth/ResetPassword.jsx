@@ -10,11 +10,18 @@ import {
   FiEyeOff,
 } from "react-icons/fi";
 
+import authService from "../../services/authService";
+import {
+  validatePassword,
+  validateOTP,
+  passwordsMatch,
+} from "../../utils/validation";
+
 function ResetPassword() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const email = location.state?.email || "alex@example.com";
+  const email = location.state?.email;
 
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -22,28 +29,70 @@ function ResetPassword() {
 
   const formik = useFormik({
     initialValues: {
+      otp: "",
       password: "",
       confirmPassword: "",
     },
 
-    onSubmit: (values) => {
+    validate: (values) => {
+      const errors = {};
+
+      if (!values.otp) {
+        errors.otp = "OTP is required";
+      } else if (!validateOTP(values.otp)) {
+        errors.otp = "OTP must be exactly 4 digits";
+      }
+
+      if (!values.password) {
+        errors.password = "Password is required";
+      } else if (!validatePassword(values.password)) {
+        errors.password =
+          "Password must be at least 8 characters and include uppercase, lowercase, number, and special character (@$!%*?&).";
+      }
+
+      if (!values.confirmPassword) {
+        errors.confirmPassword = "Please confirm your password";
+      } else if (
+        !passwordsMatch(values.password, values.confirmPassword)
+      ) {
+        errors.confirmPassword = "Passwords do not match";
+      }
+
+      return errors;
+    },
+
+    onSubmit: async (values, { setSubmitting }) => {
       setSubmitError("");
 
-      if (values.password.length < 8) {
-        setSubmitError("Password must be at least 8 characters.");
-        return;
+      try {
+        await authService.resetPassword({
+          email,
+          otp: values.otp,
+          newPassword: values.password,
+          confirmNewPassword: values.confirmPassword,
+        });
+
+        navigate("/login", {
+          state: {
+            email,
+            successMessage: "Password reset successfully. Please sign in.",
+          },
+        });
+      } catch (err) {
+        setSubmitError(
+          err.response?.data?.message ||
+            "Unable to reset password. Please check your OTP and try again."
+        );
+      } finally {
+        setSubmitting(false);
       }
-
-      if (values.password !== values.confirmPassword) {
-        setSubmitError("Passwords do not match.");
-        return;
-      }
-
-      console.log("New Password:", values.password);
-
-      navigate("/login");
     },
   });
+
+  if (!email) {
+    navigate("/forgot-password", { replace: true });
+    return null;
+  }
 
   return (
     <div className="w-full max-w-[306px] mx-auto">
@@ -59,7 +108,7 @@ function ResetPassword() {
         </h1>
 
         <p className="text-slate-400 text-[10px] leading-relaxed">
-          Enter your 6-digit OTP code and choose a new secure
+          Enter your 4-digit OTP code and choose a new secure
           password for your vault.
         </p>
       </div>
@@ -81,6 +130,39 @@ function ResetPassword() {
               <FiShield size={11} />
               <span className="text-[8px]">Verified Email</span>
             </div>
+          </div>
+
+          {/* OTP */}
+          <div>
+            <label
+              htmlFor="otp"
+              className="block text-[9px] font-medium tracking-wide text-slate-300 mb-1.5"
+            >
+              4-DIGIT OTP CODE
+            </label>
+
+            <input
+              id="otp"
+              type="text"
+              name="otp"
+              inputMode="numeric"
+              maxLength={4}
+              placeholder="Enter your OTP"
+              value={formik.values.otp}
+              onChange={(e) => {
+                const value = e.target.value.replace(/\D/g, "").slice(0, 4);
+                formik.setFieldValue("otp", value);
+                setSubmitError("");
+              }}
+              onBlur={formik.handleBlur}
+              className="w-full bg-slate-800/90 border border-slate-700 rounded-lg py-2.5 px-3 text-[10px] text-white placeholder:text-slate-500 outline-none focus:border-vault-primary transition"
+            />
+
+            {formik.touched.otp && formik.errors.otp && (
+              <p className="text-red-400 text-[9px] mt-1">
+                {formik.errors.otp}
+              </p>
+            )}
           </div>
 
           {/* New Password */}
@@ -107,7 +189,10 @@ function ResetPassword() {
                 minLength={8}
                 required
                 value={formik.values.password}
-                onChange={formik.handleChange}
+                onChange={(e) => {
+                  setSubmitError("");
+                  formik.handleChange(e);
+                }}
                 onBlur={formik.handleBlur}
                 className="w-full bg-slate-800/90 border border-slate-700 rounded-lg py-2.5 pl-9 pr-9 text-[10px] text-white placeholder:text-slate-500 outline-none focus:border-vault-primary transition"
               />
@@ -125,6 +210,12 @@ function ResetPassword() {
                 )}
               </button>
             </div>
+
+            {formik.touched.password && formik.errors.password && (
+              <p className="text-red-400 text-[9px] mt-1">
+                {formik.errors.password}
+              </p>
+            )}
           </div>
 
           {/* Confirm Password */}
@@ -150,7 +241,10 @@ function ResetPassword() {
                 placeholder="Repeat your new password"
                 required
                 value={formik.values.confirmPassword}
-                onChange={formik.handleChange}
+                onChange={(e) => {
+                  setSubmitError("");
+                  formik.handleChange(e);
+                }}
                 onBlur={formik.handleBlur}
                 className="w-full bg-slate-800/90 border border-slate-700 rounded-lg py-2.5 pl-9 pr-9 text-[10px] text-white placeholder:text-slate-500 outline-none focus:border-vault-primary transition"
               />
@@ -170,6 +264,13 @@ function ResetPassword() {
                 )}
               </button>
             </div>
+
+            {formik.touched.confirmPassword &&
+              formik.errors.confirmPassword && (
+                <p className="text-red-400 text-[9px] mt-1">
+                  {formik.errors.confirmPassword}
+                </p>
+              )}
           </div>
 
           {/* Error Message */}
@@ -182,10 +283,11 @@ function ResetPassword() {
           {/* Reset Button */}
           <button
             type="submit"
-            className="w-full flex items-center justify-center gap-2 bg-slate-100 hover:bg-white text-slate-950 font-semibold text-[10px] py-2.5 rounded-lg transition duration-200"
+            disabled={formik.isSubmitting}
+            className="w-full flex items-center justify-center gap-2 bg-slate-100 hover:bg-white text-slate-950 font-semibold text-[10px] py-2.5 rounded-lg transition duration-200 disabled:opacity-60 disabled:cursor-not-allowed"
           >
             <FiKey size={12} />
-            Reset Password
+            {formik.isSubmitting ? "Resetting..." : "Reset Password"}
           </button>
         </form>
 

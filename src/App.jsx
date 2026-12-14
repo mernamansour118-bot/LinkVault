@@ -8,12 +8,12 @@ import ResetPassword from "./pages/auth/ResetPassword";
 
 import Dashboard from "./pages/dashboard/Dashboard";
 import AuthLayout from "./components/layout/AuthLayout";
+import ProtectedRoute from "./components/ProtectedRoute";
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
-
         {/* Authentication Pages */}
         <Route element={<AuthLayout />}>
           <Route path="/" element={<Login />} />
@@ -24,9 +24,10 @@ function App() {
           <Route path="/reset-password" element={<ResetPassword />} />
         </Route>
 
-        {/* Dashboard */}
-        <Route path="/dashboard" element={<Dashboard />} />
-
+        {/* Protected Pages */}
+        <Route element={<ProtectedRoute />}>
+          <Route path="/dashboard" element={<Dashboard />} />
+        </Route>
       </Routes>
     </BrowserRouter>
   );

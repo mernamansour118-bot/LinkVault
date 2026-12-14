@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useFormik } from "formik";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   FiUser,
   FiMail,
@@ -14,7 +14,17 @@ import {
 import { FcGoogle } from "react-icons/fc";
 import { FiGithub } from "react-icons/fi";
 
+import authService from "../../services/authService";
+import {
+  validateEmail,
+  validatePassword,
+  validateName,
+  passwordsMatch,
+} from "../../utils/validation";
+
 function Register() {
+  const navigate = useNavigate();
+
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [submitError, setSubmitError] = useState("");
@@ -28,30 +38,88 @@ function Register() {
       agreeToTerms: false,
     },
 
-    onSubmit: (values) => {
-      setSubmitError("");
+    validate: (values) => {
+      const errors = {};
 
-      if (values.password.length < 8) {
-        setSubmitError("Password must be at least 8 characters.");
-        return;
+      if (!values.name.trim()) {
+        errors.name = "Full name is required.";
+      } else if (!validateName(values.name)) {
+        errors.name = "Please enter a valid name.";
       }
 
-      if (values.password !== values.confirmPassword) {
-        setSubmitError("Passwords do not match.");
-        return;
+      if (!values.email.trim()) {
+        errors.email = "Email is required.";
+      } else if (!validateEmail(values.email)) {
+        errors.email = "Please enter a valid email address.";
+      }
+
+      if (!values.password) {
+        errors.password = "Password is required.";
+      } else if (!validatePassword(values.password)) {
+        errors.password =
+          "Password must be at least 8 characters and include uppercase, lowercase, number, and special character (@$!%*?&).";
+      }
+
+      if (!values.confirmPassword) {
+        errors.confirmPassword = "Please confirm your password.";
+      } else if (
+        !passwordsMatch(values.password, values.confirmPassword)
+      ) {
+        errors.confirmPassword = "Passwords do not match.";
       }
 
       if (!values.agreeToTerms) {
-        setSubmitError("Please agree to the Terms of Service.");
-        return;
+        errors.agreeToTerms = "Please agree to the Terms of Service.";
       }
 
-      console.log("Register Form Data:", values);
+      return errors;
+    },
+
+    onSubmit: async (values) => {
+      setSubmitError("");
+
+      try {
+        const signupData = {
+          name: values.name.trim(),
+          email: values.email.trim(),
+          password: values.password,
+          confirmPassword: values.confirmPassword,
+        };
+
+await authService.signup(signupData);
+
+sessionStorage.setItem(
+  "pendingVerificationEmail",
+  signupData.email
+);
+
+navigate("/verify-otp", {
+  state: {
+    email: signupData.email,
+  },
+});
+      } catch (error) {
+        const message =
+          error.response?.data?.message ||
+          "Something went wrong. Please try again.";
+
+        setSubmitError(
+          Array.isArray(message) ? message.join(" ") : message
+        );
+      }
     },
   });
 
   const inputClass =
     "w-full bg-slate-800/90 border border-slate-700 rounded-lg py-2.5 pl-9 pr-10 text-xs text-white placeholder:text-slate-500 outline-none focus:border-vault-primary transition";
+
+  const getFieldError = (field) => {
+    return formik.touched[field] && formik.errors[field] ? (
+      <p className="text-red-400 text-[9px] mt-1">
+        {formik.errors[field]}
+      </p>
+    ) : null;
+  };
 
   return (
     <div className="w-full max-w-[340px] mx-auto">
@@ -103,6 +171,8 @@ function Register() {
                 className={inputClass}
               />
             </div>
+
+            {getFieldError("name")}
           </div>
 
           {/* Email */}
@@ -133,6 +203,8 @@ function Register() {
                 className={inputClass}
               />
             </div>
+
+            {getFieldError("email")}
           </div>
 
           {/* Password */}
@@ -173,6 +245,8 @@ function Register() {
                 {showPassword ? <FiEyeOff size={14} /> : <FiEye size={14} />}
               </button>
             </div>
+
+            {getFieldError("password")}
           </div>
 
           {/* Confirm Password */}
@@ -218,29 +292,40 @@ function Register() {
                 )}
               </button>
             </div>
+
+            {getFieldError("confirmPassword")}
           </div>
 
           {/* Terms and Privacy */}
-          <label className="flex items-start gap-2 pt-1 cursor-pointer">
-            <input
-              id="agreeToTerms"
-              type="checkbox"
-              name="agreeToTerms"
-              required
-              checked={formik.values.agreeToTerms}
-              onChange={formik.handleChange}
-              className="w-3 h-3 mt-0.5 accent-blue-500 shrink-0"
-            />
+          <div>
+            <label className="flex items-start gap-2 pt-1 cursor-pointer">
+              <input
+                id="agreeToTerms"
+                type="checkbox"
+                name="agreeToTerms"
+                required
+                checked={formik.values.agreeToTerms}
+                onChange={formik.handleChange}
+                onBlur={formik.handleBlur}
+                className="w-3 h-3 mt-0.5 accent-blue-500 shrink-0"
+              />
 
-            <span className="text-[9px] text-slate-400 leading-relaxed">
-              I agree to LinkVault's{" "}
-              <span className="text-vault-primary-light">Terms of Service</span>
-              {" "}and{" "}
-              <span className="text-vault-primary-light">Privacy Policy</span>
-            </span>
-          </label>
+              <span className="text-[9px] text-slate-400 leading-relaxed">
+                I agree to LinkVault's{" "}
+                <span className="text-vault-primary-light">
+                  Terms of Service
+                </span>
+                {" "}and{" "}
+                <span className="text-vault-primary-light">
+                  Privacy Policy
+                </span>
+              </span>
+            </label>
 
-          {/* Error Message */}
+            {getFieldError("agreeToTerms")}
+          </div>
+
+          {/* API Error Message */}
           {submitError && (
             <p className="text-red-400 text-[10px] text-center">
               {submitError}
@@ -250,10 +335,12 @@ function Register() {
           {/* Create Account */}
           <button
             type="submit"
-            className="w-full flex items-center justify-center gap-2 bg-slate-100 hover:bg-white text-slate-950 font-semibold text-xs py-2.5 rounded-lg transition duration-200"
+            disabled={formik.isSubmitting}
+            className="w-full flex items-center justify-center gap-2 bg-slate-100 hover:bg-white text-slate-950 font-semibold text-xs py-2.5 rounded-lg transition duration-200 disabled:opacity-60 disabled:cursor-not-allowed"
           >
             <FiUserPlus size={14} />
-            Create Account
+
+            {formik.isSubmitting ? "Creating Account..." : "Create Account"}
           </button>
         </form>
 
